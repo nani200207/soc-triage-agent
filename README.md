@@ -94,10 +94,3 @@ During the latest scan 12 alerts were observed. 2 were classified as CRITICAL, 3
 3. Review firewall rules for outbound traffic.
 ```
 
-## Notes & Future Work
-- **Hallucination check** retries up to 3 times before falling back.
-- **Scalability**: ChromaDB runs locally; for production migrate to a persistent vector DB.
-- **Extensibility**: Additional enrichment sources (e.g., VirusTotal) can be added as new LangGraph nodes.
-
----
-*Generated with the help of Google Gemini, LangGraph, and the Antigravity AI coding assistant.*
