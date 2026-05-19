@@ -144,21 +144,12 @@ with tab2:
     st.subheader("📝 Incident Report")
     if "last_report" in st.session_state:
         st.markdown(st.session_state.last_report, unsafe_allow_html=False)
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("Download as PDF"):
-                # Simple conversion using base64 – placeholder
-                pdf_bytes = st.session_state.last_report.encode("utf-8")
-                b64 = base64.b64encode(pdf_bytes).decode()
-                href = f"data:application/pdf;base64,{b64}"
-                st.markdown(f"[Download PDF]({href})")
-        with col2:
-            if st.button("Download as DOCX"):
-                # Placeholder – in real code use python-docx to generate
-                docx_bytes = st.session_state.last_report.encode("utf-8")
-                b64 = base64.b64encode(docx_bytes).decode()
-                href = f"data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,{b64}"
-                st.markdown(f"[Download DOCX]({href})")
+        st.download_button(
+            label="📥 Download Report (.md)",
+            data=st.session_state.last_report,
+            file_name="soc_incident_report.md",
+            mime="text/markdown"
+        )
     else:
         st.info("Run a triage first to generate a report.")
 
