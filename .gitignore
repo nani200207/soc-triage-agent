@@ -1,0 +1,23 @@
+# Virtual environment
+shared_envs/
+venv/
+.venv/
+
+# Environment variables & credentials
+.env
+
+# Large datasets
+data/
+*.csv
+
+# Local Vector Database indexes
+chroma_db/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Local screenshots and recordings
+*.png
+*.webp
+*.mp4
