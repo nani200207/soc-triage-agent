@@ -60,7 +60,7 @@ def parse_alerts(state: TriageState) -> Dict:
     """
     parsed = []
     for entry in state.raw_alerts:
-        if isinstance(entry, dict):
+        if isinstance(entry, dict) and "raw_text" not in entry:
             # CSV row dict – extract fields directly
             parsed.append({
                 "src_ip": entry.get("Source IP") or entry.get("src_ip") or entry.get("Source_IP"),
@@ -70,9 +70,53 @@ def parse_alerts(state: TriageState) -> Dict:
                 "label": entry.get("Label") or entry.get("label"),
             })
         else:
-            # Simple raw text – try to extract with a fast regex (fallback)
-            # For brevity, we keep it minimal.
-            parsed.append({"raw_text": entry})
+            # Robust raw text extraction using regex
+            text = entry.get("raw_text") if isinstance(entry, dict) else str(entry)
+            text = str(text)
+            import re
+            
+            # Find all IPv4 addresses in the raw text
+            ips = re.findall(r'\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b', text)
+            src_ip = ips[0] if len(ips) > 0 else None
+            dest_ip = ips[1] if len(ips) > 1 else None
+            
+            # Extract Protocol
+            proto = None
+            for p in ["TCP", "UDP", "HTTP", "HTTPS", "ICMP"]:
+                if p.lower() in text.lower():
+                    proto = p
+                    break
+            
+            # Extract Label
+            lbl = None
+            for l in ["DDoS", "PortScan", "Bot", "Benign"]:
+                if l.lower() in text.lower():
+                    lbl = l
+                    break
+            if not lbl:
+                # If no explicit label found, try to look at keywords
+                if "ddos" in text.lower():
+                    lbl = "DDoS"
+                elif "scan" in text.lower():
+                    lbl = "PortScan"
+                elif "bot" in text.lower():
+                    lbl = "Bot"
+                else:
+                    lbl = "Anomaly"
+                    
+            # Extract Flow Duration
+            dur = None
+            dur_match = re.search(r'Duration\s*(\d+)', text, re.IGNORECASE)
+            if dur_match:
+                dur = int(dur_match.group(1))
+                
+            parsed.append({
+                "src_ip": src_ip,
+                "dest_ip": dest_ip,
+                "protocol": proto or "TCP",
+                "duration": dur or 1000,
+                "label": lbl,
+            })
     return {"parsed_alerts": parsed}
 
 def enrich_context(state: TriageState) -> Dict:
