@@ -1,0 +1,87 @@
+{
+  "name": "SOC Triage CRITICAL Alert to Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "triggerTimes": {
+          "type": "everyHour",
+          "value": 1
+        }
+      },
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [250, 150]
+    },
+    {
+      "parameters": {
+        "operation": "readFile",
+        "filePath": "{{ $json[\"folderPath\"] }}",
+        "options": {}
+      },
+      "name": "Read CSV Files",
+      "type": "n8n-nodes-base.readBinaryFile",
+      "typeVersion": 1,
+      "position": [450, 150]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:8000/api/triage",
+        "options": {
+          "json": true,
+          "bodyContentType": "json"
+        },
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "alerts",
+              "value": "={{ $json[\"data\"] }}"
+            }
+          ]
+        }
+      },
+      "name": "Call Triage API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [650, 150]
+    },
+    {
+      "parameters": {
+        "functionCode": "const classifications = items[0].json.classifications;\nreturn classifications.filter(c => c.classification === \"CRITICAL\").map(c => ({\n  json: {\n    alert_id: c.alert_id,\n    classification: c.classification,\n    confidence: c.confidence,\n    reasoning: c.reasoning,\n    attack_type: c.classification,\n    src_ip: c.src_ip || c.alert_id,\n    recommendation: c.reasoning\n  }\n}));"
+      },
+      "name": "Filter CRITICAL",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [850, 150]
+    },
+    {
+      "parameters": {
+        "text": "🚨 CRITICAL ALERT: {{ $json.attack_type }} from {{ $json.src_ip }}\nConfidence: {{ Math.round($json.confidence * 100) }}% | Action: {{ $json.recommendation }}",
+        "channel": "#security-alerts",
+        "asUser": false,
+        "username": "SOC Bot",
+        "icon_url": ""
+      },
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1,
+      "position": [1050, 150]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [[{"node": "Read CSV Files", "type": "main", "index": 0}]]
+    },
+    "Read CSV Files": {
+      "main": [[{"node": "Call Triage API", "type": "main", "index": 0}]]
+    },
+    "Call Triage API": {
+      "main": [[{"node": "Filter CRITICAL", "type": "main", "index": 0}]]
+    },
+    "Filter CRITICAL": {
+      "main": [[{"node": "Post to Slack", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {}
+}
