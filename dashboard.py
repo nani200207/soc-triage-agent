@@ -119,9 +119,20 @@ with tab1:
                 "MEDIUM": "severity-medium",
                 "FALSE_POSITIVE": "severity-fp",
             }.get(severity, "")
+            # Correlate classification with corresponding enriched alert using index
+            alert_id = alert.get("alert_id", "")
+            try:
+                alert_idx = int(alert_id.split("_")[-1])
+                enriched = result.get("enriched_alerts", [])[alert_idx]
+                src_ip = enriched.get("src_ip", "N/A") or "N/A"
+                dest_ip = enriched.get("dest_ip", "N/A") or "N/A"
+            except Exception:
+                src_ip = "N/A"
+                dest_ip = "N/A"
+                
             with st.container():
                 st.markdown(f"<div class='metric-card {color_class}'>**{severity}** • {alert.get('alert_id')} </div>", unsafe_allow_html=True)
-                st.write(f"**Source → Destination:** {alert.get('src_ip', 'N/A')} → {alert.get('dest_ip', 'N/A')}")
+                st.write(f"**Source → Destination:** `{src_ip}` → `{dest_ip}`")
                 st.write(f"**Confidence:** {alert.get('confidence', 0):.2f}")
                 # Expandable reasoning
                 reasoning = alert.get("reasoning", "")
